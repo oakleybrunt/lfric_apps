@@ -11,30 +11,51 @@
 {% set ex1a_base = 'module use /common/internal/spack/releases/2026.11.1/ngms' %}
 {% endif %}
 
-{% set ex1a_compiler_gnu =  'module switch cpe/22.11 cpe/23.05 ; ' ~
-                            'module load PrgEnv-gnu ; '~
-                            'module load gcc/12.2.0 ; '~
-                            'module load cray-mpich/8.1.27 ; '~
-                            'module load lfric-gnu/12.2.0/4.0 || true ' %}
+{% set ex1a_compiler_gnu =  '''
+module switch cpe/22.11 cpe/23.05
+module load PrgEnv-gnu
+module load gcc/12.2.0
+module load cray-mpich/8.1.27
+module load lfric-gnu/12.2.0/4.0 || true
+''' %}
 
-{% set ex1a_compiler_cce =  'module switch PrgEnv-cray PrgEnv-cray/8.4.0 ; ' ~
-                            'module load cpe/23.05 ; '~
-                            'module switch cce cce/15.0.0 ; '~
-                            'module load cray-mpich/8.1.27 ; '~
-                            'module load lfric-cray/15.0.0/4.0 || true ' %}
+{% set ex1a_compiler_cce =  '''
+module switch PrgEnv-cray PrgEnv-cray/8.4.0
+module load cpe/23.05
+module switch cce cce/15.0.0
+module load cray-mpich/8.1.27
+module load lfric-cray/15.0.0/4.0 || true
+module swap libfabric libfabric/1.15.2.0
+''' %}
 
-{% set ex1a_oasis = 'module load xios/3.0.7.2-oasis || true '%}
+{% if site_vars.host_ex_sp == "7" %}
+{% if site_vars.host_ex_container == "false" %}
+{% set ex1a_compiler_cce =  '''
+module switch PrgEnv-cray PrgEnv-cray/8.4.0
+module load cpe/23.05
+module switch cce cce/15.0.0
+module load cray-mpich/8.1.27
+module load lfric-cray/15.0.0/4.0 || true
+module swap libfabric libfabric/1.15.2.0
+''' %}
+{% endif %}
+{% endif %}
 
-{% set ex1a_coupled_cce = 'module unload xios || true ; ' ~
-                          'module load cray-hdf5-parallel ; ' ~
-                          'module load cray-netcdf-hdf5parallel ; ' ~
-                          'module use /data/users/moci/modules_ngms/modules; ' ~
-                          'module load GC6-PrgEnv/2026-12-cpe23.05-mpich8.1.27/xios_3.0.7.2_gc6_modules_12d3edd.lua ; ' ~
-                          'module load scitools' %}
 
+{% set ex1a_oasis = '''
+module load xios/3.0.7.2-oasis || true
+''' %}
+
+{% set ex1a_coupled_cce = '''
+module unload xios/2.2701 || true
+module load cray-hdf5-parallel
+module load cray-netcdf-hdf5parallel
+module use /data/users/moci/modules_ngms/modules
+module load GC6-PrgEnv/2026-12-cpe23.05-mpich8.1.27/xios_3.0.7.2_gc6_modules_12d3edd.lua
+''' %}
 
 {% set ex1a_coupled_run = '. $BIG_DATA_DIR/ancils/lfric_coupled/ocean/ocean_ancil_GO8p0_CORE_forcing_eORCA025 ; ' ~
-                          'DIAG_MEAN_PERIOD="INVALID_PERIOD"'%}
+                        'DIAG_MEAN_PERIOD="INVALID_PERIOD"'%}
 
 {% set set_ulimit = 'ulimit -s unlimited -c unlimited; '~
                     'ulimit -a '%}
@@ -43,13 +64,19 @@
 
 {% set ex1a_perftools = 'module load perftools' %}
 
+
     [[EX1A_BASE]]
+        {% if site_vars.host_ex_sp == "7" %}
+        platform = exz-new-image
+        {% else %}
         platform = {{site_vars.host_ex}}
+        {% endif %}
         [[[environment]]]
             BUILD_ROOT = ${TMPDIR}
             LUSTRE_FILESYSTEM = true
             ROSE_LAUNCHER = 'mpiexec'
             OMP_STACKSIZE=1g
+            FI_CXI_RX_MATCH_MODE = hybrid
 
     [[EX1A_WEIGHTS]]
         inherit = EX1A_BASE
@@ -60,6 +87,10 @@
             PSYCLONE_MODE=server
         [[[directives]]]
             -l tmpsize=12GB
+            {% if site_vars.host_ex_container == "true" %}
+            -l shell=mo-container
+            -v MO_CONTAINER=sles15-sp4-sb/v2.7
+            {% endif %}
 
     [[EX1A_RUN]]
         [[[environment]]]
@@ -67,12 +98,17 @@
 {% if site_vars["ex_trustzone"] == "collab" %}
             BIG_DATA_DIR = '/data/users/lfricadmin.mon/data'
 {% elif site_vars["host_ex"] == "exz" %}
-            BIG_DATA_DIR = '/common/internal/lfricdir/data'
+            BIG_DATA_DIR = '/data/users/sam.clarke/lfric'
 {% else %}
             BIG_DATA_DIR = '/data/users/lfricadmin/data'
 {% endif %}
             TARGET_PLATFORM = 'meto-ex1a'
             RUN_METHOD = 'mpiexec'
+        [[[directives]]]
+        {% if site_vars.host_ex_container == "true" %}
+            -l shell=mo-container
+            -v MO_CONTAINER=sles15-sp4-sb/v2.7
+        {% endif %}
 
     [[EX1A_GNU]]
         [[[environment]]]

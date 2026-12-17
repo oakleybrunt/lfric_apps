@@ -5,7 +5,7 @@
 {# ########################################################################### #}
 {% do LOG.debug("Entered site/meto/macros/macros_ex1a.cylc") %}
 
-{% set module_base = "module use /home/users/lfricadmin/lmod ; module load lfric-arch/" %}
+{% set module_base = "module use /home/users/lfricadmin/lmod" %}
 {% set genoa_cores_per_node = 192 %}
 {% set genoa_socket_per_node = 2 %}
 {% set milan_cores_per_node = 128 %}
@@ -31,11 +31,11 @@
     {% if platform == "genoa" %}
         {% set ex1a_cores_per_node = genoa_cores_per_node %}
         {% set ex1a_socket_per_node = genoa_socket_per_node %}
-        {% set ex1a_module = module_base~"genoa" %}
+        {% set ex1a_module = module_base %}
     {% else %}
         {% set ex1a_cores_per_node = milan_cores_per_node %}
         {% set ex1a_socket_per_node = milan_socket_per_node %}
-        {% set ex1a_module = module_base~"milan" %}
+        {% set ex1a_module = module_base %}
     {% endif %}
 
     # Load the hardware specific module
@@ -98,14 +98,18 @@
 
         [[[environment]]]
             HYPERTHREADS    = 1
-            CORES_PER_NODE  = 192
+            CORES_PER_NODE  = {{ex1a_cores_per_node}}
             NUMA_REGIONS_PER_NODE = 2
 
         [[[directives]]]
     {% if site_vars["ex_trustzone"] == "collab" %}
             -q=collab
     {% else %}
+        {% if site_vars.host_ex_sp == "7" %}
+            -q=M7459804
+        {% else %}
             -q=normal
+        {% endif %}
     {% endif %}
     {% if tmpsize %}
         {{ set_memory(tmpsize, directive="tmpsize") }}
@@ -133,7 +137,11 @@
     {% if site_vars["ex_trustzone"] == "collab" %}
             -q=collabshared
     {% else %}
+        {% if site_vars.host_ex_sp == "7" %}
+            -q=M7352929
+        {% else %}
             -q=shared
+        {% endif %}
     {% endif %}
     {% if tmpsize %}
         {{ set_memory(tmpsize, directive="tmpsize") }}

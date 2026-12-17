@@ -588,16 +588,14 @@
         "tsteps": 120,
         "wallclock": 15,
         "mpi_parts": 4704,
-        "xios_nodes": 3,
-        "mpi_parts_xios" : 392,
-        "log_level": "info",
+        "xios_nodes": 5,
+        "mpi_parts_xios" : 147,
+        "log_level": "debug",
         "log_to_rank_zero_only": ".true.",
-        "memory_plot_ex": true,
-        "mpi_io_stats": true,
         "xios_info_level": 1,
-        "xios_print_file": ".true.",
+        "xios_print_file": ".false.",
         "xios_min_buffer_size": 16777216,
-        "plot_str": "plot_map.py $NODAL_DATA_DIR/lfric_diagnostics.nc  $PLOT_DIR",
+        "calliper_timings": "timer"
     }) %}
 
 
@@ -1507,6 +1505,19 @@
         "xios_ppn": 6,
         "xios_depth": 4,
 
+    }) %}
+
+{% endif %}
+
+{% if task_ns.conf_name.startswith("nwp_gal10-C896_MG_op_9408") %}
+
+    {% do task_dict.update({
+        "mpi_parts": 9408,
+        "xios_nodes": 8,
+        "mpi_parts_xios" : 192,
+        "panel_decomp": "custom",
+        "xproc": 28,
+        "yproc": 56,
     }) %}
 
 {% endif %}
